@@ -50,7 +50,7 @@
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
     <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">False</PublishTrimmed>
     <DefaultLanguage>ko-KR</DefaultLanguage>
-    <Version>2.0.0</Version>
+    <Version>2.0.1</Version>
     <ApplicationIcon>icon.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -85,5 +85,35 @@
       <WatchdogPublishFiles Include="$(WatchdogPublishDir)pc-control-watchdog.exe;$(WatchdogPublishDir)pc-control-watchdog.dll;$(WatchdogPublishDir)pc-control-watchdog.deps.json;$(WatchdogPublishDir)pc-control-watchdog.runtimeconfig.json" />
     </ItemGroup>
     <Copy SourceFiles="@(WatchdogPublishFiles)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="Exists('$(WatchdogPublishDir)pc-control-watchdog.exe')" />
+  </Target>
+
+  <!-- Unpackaged WinUI 3 Publish 시 누락되는 XBF/PRI 복사 및 미사용 AI/WebView2 런타임 제거 -->
+  <Target Name="FixAndSlimPublishOutput" AfterTargets="Publish">
+    <ItemGroup>
+      <WinUiPublishAssets Include="$(OutDir)*.xbf;$(OutDir)$(AssemblyName).pri" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WinUiPublishAssets)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="Exists('$(OutDir)$(AssemblyName).pri')" />
+
+    <ItemGroup>
+      <UnusedPublishFiles Include="$(PublishDir)onnxruntime.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)DirectML.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.ML.OnnxRuntime.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Asg.SemanticIndex.AiFabric.Compatibility.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)NPUDetect.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)System.Numerics.Tensors.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.AI.*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.Internal.AI.*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.Search.*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.SemanticSearch*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.Internal.SemanticSearch*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.Workloads.*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Windows.Private.Workloads.*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Graphics.Imaging*" />
+      <UnusedPublishFiles Include="$(PublishDir)Microsoft.Web.WebView2.*" />
+      <UnusedPublishFiles Include="$(PublishDir)WebView2Loader.dll" />
+      <UnusedPublishFiles Include="$(PublishDir)workloads*.json" />
+      <UnusedPublishFiles Include="$(PublishDir)*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(UnusedPublishFiles)" />
   </Target>
 </Project>

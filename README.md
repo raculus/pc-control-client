@@ -17,16 +17,26 @@
 - **서버 자동 탐색 및 프로세스 모니터링**: 네트워크 내 서버 탐색 및 실행 프로세스 감시
 - **워치독 및 변조 방지**: `pc-control-watchdog` 연동, 프로세스 보호, DPAPI/Ed25519/TOTP 기반 보안 처리
 
-## 빌드 방법
+## 실행 요구 사항 (종속성)
+
+- **OS**: Windows 10 (1809 / 빌드 17763) 이상, 64비트(`x64`)
+- **Visual C++ 재배포 가능 패키지**: [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)
+  - Self-contained 배포본에는 .NET 8 런타임과 Windows App Runtime이 포함되어 있어 별도의 .NET 설치가 필요하지 않지만, `vcruntime140.dll` / `msvcp140.dll`은 시스템에 설치되어 있어야 합니다.
+
+## 빌드 및 배포 방법
 
 - **솔루션 / 프레임워크**: `pc-control-client.slnx` (`net8.0-windows10.0.19041.0`, `x86` / `x64` / `ARM64`)
 - **패키징**: Unpackaged (`WindowsPackageType=None`, `Release` 빌드 시 `WindowsAppSDKSelfContained=true`)
 
 ```powershell
+# 디버그 빌드
 dotnet build pc-control-client.slnx -p:Platform=x64 -c Debug
+
+# 릴리즈 배포 (단독 실행, 미사용 AI/WebView2 DLL 자동 제외)
+dotnet publish pc-control-client\pc-control-client.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true -o .\publish\win-x64
 ```
 
-> Release 빌드 시 `pc-control-watchdog` 출력 파일도 함께 복사·퍼블리시됩니다.
+> Release 빌드/퍼블리시 시 `pc-control-watchdog` 출력 파일과 WinUI 리소스(`*.xbf`, `pc-control-client.pri`)가 자동으로 포함되며, 미사용 AI/ML/Search/Workloads/WebView2 DLL은 제거됩니다.
 
 ## 구버전 (업데이트 중단)
 
