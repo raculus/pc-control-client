@@ -20,23 +20,24 @@
 ## 실행 요구 사항 (종속성)
 
 - **OS**: Windows 10 (1809 / 빌드 17763) 이상, 64비트(`x64`)
-- **Visual C++ 재배포 가능 패키지**: [Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)
-  - Self-contained 배포본에는 .NET 8 런타임과 Windows App Runtime이 포함되어 있어 별도의 .NET 설치가 필요하지 않지만, `vcruntime140.dll` / `msvcp140.dll`은 시스템에 설치되어 있어야 합니다.
+- **[.NET 8 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/8.0)** — 미설치 시 실행하면 다운로드 팝업이 자동으로 표시됩니다.
+- **[Windows App Runtime (x64)](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)** — 미설치 시 실행하면 다운로드 팝업이 자동으로 표시됩니다. (`Microsoft.WindowsAppSDK` `2.5.1` 기준)
+- **[Microsoft Visual C++ 2015–2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)** — 필요 시 설치해 주세요.
 
 ## 빌드 및 배포 방법
 
 - **솔루션 / 프레임워크**: `pc-control-client.slnx` (`net8.0-windows10.0.19041.0`, `x86` / `x64` / `ARM64`)
-- **패키징**: Unpackaged (`WindowsPackageType=None`, `Release` 빌드 시 `WindowsAppSDKSelfContained=true`)
+- **패키징**: Unpackaged (`WindowsPackageType=None`, `WindowsAppSDKSelfContained=false`, Framework-dependent 배포)
 
 ```powershell
 # 디버그 빌드
 dotnet build pc-control-client.slnx -p:Platform=x64 -c Debug
 
-# 릴리즈 배포 (단독 실행, 미사용 AI/WebView2 DLL 자동 제외)
-dotnet publish pc-control-client\pc-control-client.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained true -o .\publish\win-x64
+# 릴리즈 배포 (경량 Framework-dependent)
+dotnet publish pc-control-client\pc-control-client.csproj -c Release -r win-x64 -p:Platform=x64 --self-contained false -o .\publish\win-x64
 ```
 
-> Release 빌드/퍼블리시 시 `pc-control-watchdog` 출력 파일과 WinUI 리소스(`*.xbf`, `pc-control-client.pri`)가 자동으로 포함되며, 미사용 AI/ML/Search/Workloads/WebView2 DLL은 제거됩니다.
+> Release 빌드/퍼블리시 시 `pc-control-watchdog` 출력 파일과 WinUI 리소스(`*.xbf`, `pc-control-client.pri`)가 자동으로 포함되며, 미설치된 .NET / Windows App Runtime은 실행 시 다운로드 안내 팝업(`OnNoMatch_ShowUI`)이 표시됩니다.
 
 ## 구버전 (업데이트 중단)
 
