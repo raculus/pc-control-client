@@ -5,119 +5,310 @@
     Title="PC 시간"
     Closed="Window_Closed">
 
-    <Grid x:Name="RootGrid" Width="280" Height="380" Padding="16,32,36,16">
+    <Grid x:Name="RootGrid" Padding="16,32,16,14">
         <Grid.RowDefinitions>
             <!-- 0. 남은 시간 및 설정 버튼 영역 -->
             <RowDefinition Height="Auto"/>
-            <!-- 1. 음성 알림 설정 영역 -->
+            <!-- 1. 일시정지 / 상태 배지 -->
             <RowDefinition Height="Auto"/>
-            <!-- 2. 볼륨 조절 영역 -->
+            <!-- 2. 음성 알림 설정 영역 -->
             <RowDefinition Height="Auto"/>
-            <!-- 3. 테스트 버튼 영역 -->
+            <!-- 3. 볼륨 조절 & 테스트 -->
             <RowDefinition Height="Auto"/>
+            <!-- 4. 메시지 접기/펼치기 헤더 -->
+            <RowDefinition Height="Auto"/>
+            <!-- 5. 양방향 메시지(채팅) 본문 (기본 접힘) -->
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- 0. 남은 시간 정보 및 설정 버튼 -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
-            <!-- 설정 버튼 (좌측 상단 배치 - 기존 UI 요소가 우측 정렬이므로) -->
-            <Button HorizontalAlignment="Left" 
-                    VerticalAlignment="Top" 
-                    Padding="4" 
-                    Background="Transparent" 
-                    BorderThickness="0">
-                <FontIcon Glyph="&#xE713;" FontSize="14"/>
+        <Grid Grid.Row="0" Margin="0,0,0,8">
+            <Button x:Name="BtnSettings"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Padding="4"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    ToolTipService.ToolTip="설정">
+                <FontIcon Glyph="&#xE713;" FontSize="15"/>
                 <Button.Flyout>
-                    <Flyout x:Name="ApiSettingsFlyout">
-                        <StackPanel Spacing="8" Width="220">
-                            <TextBlock Text="API 주소 설정" FontWeight="Bold" FontSize="12"/>
-                            <TextBox x:Name="TxtApiUrl" 
-                                     Header="서버 URL" 
+                    <Flyout x:Name="ApiSettingsFlyout" Opening="ApiSettingsFlyout_Opening">
+                        <StackPanel Spacing="8" Width="250">
+                            <TextBlock Text="서버 연결 설정" FontWeight="Bold" FontSize="13"/>
+                            <TextBlock x:Name="TxtServerLockStatus"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
+                                       Text="초기 설정 모드 (연결 시 자동 잠금)"/>
+                            <TextBox x:Name="TxtApiUrl"
+                                     Header="서버 URL"
                                      PlaceholderText="http://localhost:3000"/>
-                            <Button Content="저장 및 적용" 
-                                    HorizontalAlignment="Stretch" 
-                                    Click="BtnSaveApiUrl_Click"/>
+                            <PasswordBox x:Name="TxtPairOtp"
+                                         Header="연동용 6자리 OTP 코드"
+                                         PlaceholderText="123456"
+                                         MaxLength="6"/>
+                            <Button x:Name="BtnPairServer"
+                                    Content="OTP로 자동 연동"
+                                    HorizontalAlignment="Stretch"
+                                    Click="BtnPairServer_Click"/>
+                            <TextBlock x:Name="TxtPairStatus"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
+                                       Text="연동 상태: 미연동"/>
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnDiscoverServer"
+                                        Grid.Column="0"
+                                        Content="자동 탐색"
+                                        HorizontalAlignment="Stretch"
+                                        Click="BtnDiscoverServer_Click"/>
+                                <Button x:Name="BtnSaveApiUrl"
+                                        Grid.Column="1"
+                                        Content="주소만 저장"
+                                        HorizontalAlignment="Stretch"
+                                        Click="BtnSaveApiUrl_Click"/>
+                            </Grid>
+                            <Button x:Name="BtnUnlockServer"
+                                    Content="인증으로 주소 잠금 해제"
+                                    Visibility="Collapsed"
+                                    HorizontalAlignment="Stretch"
+                                    Click="BtnUnlockServer_Click"/>
+                            <Button x:Name="BtnResetPairing"
+                                    Content="연동 초기화 (오프라인 전용)"
+                                    Visibility="Collapsed"
+                                    HorizontalAlignment="Stretch"
+                                    Click="BtnResetPairing_Click"/>
+                            <TextBlock x:Name="TxtResetPairingHint"
+                                       Visibility="Collapsed"
+                                       FontSize="10"
+                                       TextWrapping="Wrap"
+                                       Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
+                            <TextBlock x:Name="TxtMacInfo"
+                                       FontSize="11"
+                                       Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
+                                       Text="MAC: -"/>
                         </StackPanel>
                     </Flyout>
                 </Button.Flyout>
             </Button>
 
-            <!-- 메인 시간 표시 -->
             <StackPanel Spacing="2" HorizontalAlignment="Right">
                 <TextBlock x:Name="TxtClientName"
-                           Text="사용 시간" 
-                           FontSize="14" 
-                           FontWeight="SemiBold" 
-                           HorizontalAlignment="Right" 
+                           Text="사용 시간"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Right"
                            Foreground="{ThemeResource SystemChromeWhiteColor}"/>
-                <TextBlock x:Name="TxtUptime" 
-                           Text="-시 -분" 
-                           FontSize="28" 
-                           FontWeight="Bold" 
-                           HorizontalAlignment="Right" 
+                <TextBlock x:Name="TxtUptime"
+                           Text="-시 -분"
+                           FontSize="24"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
 
-                <TextBlock Text="남은 시간" 
-                           FontSize="14" 
-                           FontWeight="SemiBold" 
-                           HorizontalAlignment="Right" 
+                <TextBlock Text="실질 남은 시간"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Right"
                            Margin="0,4,0,0"
                            Foreground="{ThemeResource SystemChromeWhiteColor}"/>
-                <TextBlock x:Name="TxtRemainingTime" 
-                           Text="-시 -분" 
-                           FontSize="28" 
-                           FontWeight="Bold" 
-                           HorizontalAlignment="Right" 
+                <TextBlock x:Name="TxtEffectiveRemainingTime"
+                           Text="-시간 -분"
+                           FontSize="26"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Right"
                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                <TextBlock x:Name="TxtNominalRemainingTime"
+                           Text="남은 시간 -시간 -분"
+                           FontSize="12"
+                           HorizontalAlignment="Right"
+                           Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
+                <Border x:Name="MultiplierStatusBadge"
+                        HorizontalAlignment="Right"
+                        Margin="0,4,0,0"
+                        Background="#332563EB"
+                        BorderBrush="#60A5FA"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="8,2">
+                    <TextBlock x:Name="TxtMultiplierStatus"
+                               Text="1배속 · 비게임"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="#93C5FD"/>
+                </Border>
             </StackPanel>
         </Grid>
 
-        <!-- 1. 알림 체크박스 -->
-        <StackPanel Grid.Row="1" Spacing="6" HorizontalAlignment="Right" Margin="0,4,0,0">
-            <TextBlock Text="음성 알림 설정" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
+        <!-- 1. 게임 감지 배지 & 일시정지 버튼 -->
+        <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,10">
+            <Border x:Name="GameStatusBadge"
+                    Visibility="Collapsed"
+                    Background="#33F59E0B"
+                    BorderBrush="#F59E0B"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="8,4">
+                <TextBlock x:Name="TxtGameStatus"
+                           Text="게임 감지됨"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           Foreground="#FCD34D"
+                           TextTrimming="CharacterEllipsis"/>
+            </Border>
 
-            <StackPanel Spacing="4">
-                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
-                    <CheckBox x:Name="Chk30Min" Content="30분" IsChecked="True" Click="OnAlertSettingChanged" MinWidth="0"/>
-                    <CheckBox x:Name="Chk15Min" Content="15분" IsChecked="False" Click="OnAlertSettingChanged" MinWidth="0"/>
+            <Button x:Name="BtnPause"
+                    HorizontalAlignment="Stretch"
+                    Padding="0,7"
+                    Click="BtnPause_Click">
+                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE769;" FontSize="13"/>
+                    <TextBlock x:Name="TxtPauseButtonLabel" Text="사용시간 일시정지" FontSize="12" FontWeight="SemiBold"/>
                 </StackPanel>
-                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="12">
-                    <CheckBox x:Name="Chk10Min" Content="10분" IsChecked="True" Click="OnAlertSettingChanged" MinWidth="0"/>
-                    <CheckBox x:Name="Chk5Min" Content="5분" IsChecked="False" Click="OnAlertSettingChanged" MinWidth="0"/>
-                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <!-- 2. 알림 체크박스 -->
+        <StackPanel Grid.Row="2" Spacing="4" Margin="0,0,0,6">
+            <TextBlock Text="음성 알림 설정" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <CheckBox x:Name="Chk30Min" Content="30분" IsChecked="True" Click="OnAlertSettingChanged" MinWidth="0"/>
+                <CheckBox x:Name="Chk15Min" Content="15분" IsChecked="False" Click="OnAlertSettingChanged" MinWidth="0"/>
+                <CheckBox x:Name="Chk10Min" Content="10분" IsChecked="True" Click="OnAlertSettingChanged" MinWidth="0"/>
+                <CheckBox x:Name="Chk5Min" Content="5분" IsChecked="False" Click="OnAlertSettingChanged" MinWidth="0"/>
             </StackPanel>
         </StackPanel>
 
-        <!-- 2. 볼륨 조절 슬라이더 -->
-        <StackPanel Grid.Row="2" Spacing="2" Margin="0,10,0,0">
+        <!-- 3. 볼륨 조절 슬라이더 & 테스트 버튼 -->
+        <StackPanel Grid.Row="3" Spacing="4" Margin="0,0,0,10">
             <Grid>
                 <TextBlock Text="알림 볼륨" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
                 <TextBlock x:Name="TxtVolumeValue" Text="80%" FontSize="11" HorizontalAlignment="Right" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
             </Grid>
-            <Grid VerticalAlignment="Center">
+            <Grid VerticalAlignment="Center" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE767;" FontSize="14" Margin="0,0,8,0" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
-                <Slider x:Name="SldVolume" 
-                        Grid.Column="1" 
-                        Minimum="0" 
-                        Maximum="100" 
-                        Value="80" 
+                <FontIcon Glyph="&#xE767;" FontSize="14" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
+                <Slider x:Name="SldVolume"
+                        Grid.Column="1"
+                        Minimum="0"
+                        Maximum="100"
+                        Value="80"
                         StepFrequency="5"
                         MinHeight="0"
                         Padding="0"
                         Margin="0,-4,0,-4"
                         ValueChanged="SldVolume_ValueChanged"/>
+                <Button Grid.Column="2"
+                        Content="테스트"
+                        FontSize="11"
+                        Padding="8,3"
+                        Click="BtnTestAudio_Click"/>
             </Grid>
         </StackPanel>
 
-        <!-- 3. 테스트 버튼 -->
-        <Button Grid.Row="3" 
-                Content="음성 알림 테스트" 
-                HorizontalAlignment="Stretch" 
-                Padding="0,6,0,6"
-                Margin="0,12,0,0" 
-                Click="BtnTestAudio_Click"/>
+        <!-- 4. 메시지 접기/펼치기 버튼 (미확인 배지 포함) -->
+        <Button x:Name="BtnToggleChat"
+                Grid.Row="4"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                Padding="10,7"
+                Click="BtnToggleChat_Click">
+            <Grid>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE8BD;" FontSize="13"/>
+                    <TextBlock Text="관리자 메시지" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border x:Name="UnreadBadge"
+                            Visibility="Collapsed"
+                            Background="#EF4444"
+                            CornerRadius="10"
+                            Padding="6,1"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtUnreadCount"
+                                   Text="0"
+                                   FontSize="10"
+                                   FontWeight="Bold"
+                                   Foreground="White"/>
+                    </Border>
+                </StackPanel>
+                <FontIcon x:Name="IconChatChevron"
+                           Glyph="&#xE70D;"
+                           FontSize="11"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"/>
+            </Grid>
+        </Button>
+
+        <!-- 5. 양방향 메시지(채팅) 본문 - 기본 접힘 -->
+        <Border x:Name="ChatPanel"
+                Grid.Row="5"
+                Visibility="Collapsed"
+                Margin="0,6,0,0"
+                CornerRadius="8"
+                BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                Padding="8">
+            <Grid RowSpacing="6">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ListView x:Name="ChatListView"
+                          Grid.Row="0"
+                          SelectionMode="None"
+                          IsItemClickEnabled="False">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0,2"/>
+                            <Setter Property="MinHeight" Value="0"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="6"
+                                    Padding="8,5"
+                                    HorizontalAlignment="{Binding BubbleAlignment}"
+                                    Background="{Binding BubbleBackground}">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="{Binding Header}"
+                                               FontSize="10"
+                                               Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"/>
+                                    <TextBlock Text="{Binding Content}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <Grid Grid.Row="1" ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtChatInput"
+                             Grid.Column="0"
+                             PlaceholderText="메시지 입력..."
+                             FontSize="12"
+                             KeyDown="TxtChatInput_KeyDown"/>
+                    <Button Grid.Column="1"
+                            Content="전송"
+                            FontSize="12"
+                            Padding="10,6"
+                            Click="BtnSendChat_Click"/>
+                </Grid>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

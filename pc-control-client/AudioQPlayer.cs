@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 
@@ -8,8 +9,8 @@ namespace pc_control_client
 {
     public class AudioQueuePlayer
     {
-        private readonly MediaPlayer _mediaPlayer = new MediaPlayer();
-        private readonly Queue<string> _playQueue = new Queue<string>();
+        private readonly MediaPlayer _mediaPlayer = new();
+        private readonly Queue<string> _playQueue = new();
 
         public AudioQueuePlayer()
         {
@@ -27,9 +28,9 @@ namespace pc_control_client
                 }
             }
 
-            // 비동기 재생 시작
             _ = PlayNextAsync();
         }
+
         // 볼륨 변경 (0 ~ 100 정수입력 -> 0.0 ~ 1.0 변환)
         public void SetVolume(int volumePercent)
         {
@@ -37,7 +38,7 @@ namespace pc_control_client
             _mediaPlayer.Volume = volume;
         }
 
-        private async System.Threading.Tasks.Task PlayNextAsync()
+        private System.Threading.Tasks.Task PlayNextAsync()
         {
             string? nextFile = null;
             lock (_playQueue)
@@ -52,31 +53,33 @@ namespace pc_control_client
             {
                 try
                 {
-                    // 패키지 리소스 URI 생성
-                    Uri uri = new Uri($"ms-appx:///Assets/Sounds/{nextFile}");
-
-                    // StorageFile 객체로 패키지 내부 파일 가져오기
-                    var file = await Windows.Storage.StorageFile.GetFileFromApplicationUriAsync(uri);
-
-                    if (file != null)
+                    // Unpackaged 앱: 실행 파일 기준 Assets\Sounds 경로 사용
+                    string filePath = Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", nextFile);
+                    if (File.Exists(filePath))
                     {
-                        Debug.WriteLine($"[음성 재생 성공] {file.Path}");
-                        _mediaPlayer.Source = MediaSource.CreateFromStorageFile(file);
+                        Debug.WriteLine($"[음성 재생 성공] {filePath}");
+                        _mediaPlayer.Source = MediaSource.CreateFromUri(new Uri(filePath));
                         _mediaPlayer.Play();
+                    }
+                    else
+                    {
+                        SimpleLogger.Log($"[음성 파일 없음] {filePath}");
+                        _ = PlayNextAsync();
                     }
                 }
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"[음성 재생 오류] {nextFile}: {ex.Message}");
-                    // 에러 발생 시 다음 파일로 연속 진행
+                    SimpleLogger.LogError($"[음성 재생 오류] {nextFile}", ex);
                     _ = PlayNextAsync();
                 }
             }
+
+            return System.Threading.Tasks.Task.CompletedTask;
         }
 
         private void MediaPlayer_MediaEnded(MediaPlayer sender, object args)
         {
-            // 이전 음성이 끝나면 다음 음성 비동기 재생
             _ = PlayNextAsync();
         }
     }

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RootNamespace>pc_control_watchdog</RootNamespace>
+    <AssemblyName>pc-control-watchdog</AssemblyName>
+    <Platforms>x86;x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultLanguage>ko-KR</DefaultLanguage>
+    <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\pc-control-client\Native\ProcessProtectionHelper.cs" Link="ProcessProtectionHelper.cs" />
+  </ItemGroup>
+</Project>

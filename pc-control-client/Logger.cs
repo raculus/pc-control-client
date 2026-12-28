@@ -1,16 +1,16 @@
-﻿using System;
+using System;
 using System.IO;
-using Windows.Storage;
 
 namespace pc_control_client
 {
     public static class SimpleLogger
     {
-        private static readonly object _lock = new object();
+        private static readonly object _lock = new();
 
-        // MSIX 전용 안전한 AppData 로컬 저장소 경로 사용
+        // Unpackaged 앱 전용 로컬 데이터 경로 (%LOCALAPPDATA%\PCControlClient\Logs)
         private static readonly string LogFolderPath = Path.Combine(
-            ApplicationData.Current.LocalFolder.Path,
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "PCControlClient",
             "Logs"
         );
 
@@ -36,7 +36,7 @@ namespace pc_control_client
                         Directory.CreateDirectory(LogFolderPath);
                     }
 
-                    string fileName = $"log_{DateTime.Now:yyyy-MM-DD}.txt";
+                    string fileName = $"log_{DateTime.Now:yyyy-MM-dd}.txt";
                     string filePath = Path.Combine(LogFolderPath, fileName);
                     string logLine = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{level}] {message}{Environment.NewLine}";
 

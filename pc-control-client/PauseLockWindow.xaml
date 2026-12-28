@@ -1,0 +1,66 @@
+<Window
+    x:Class="pc_control_client.PauseLockWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="PC 사용 일시정지">
+
+    <Grid Background="#F010141E">
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="20"
+                    MaxWidth="480"
+                    Padding="32">
+            <FontIcon Glyph="&#xE72E;"
+                      FontSize="56"
+                      HorizontalAlignment="Center"
+                      Foreground="#60A5FA"/>
+
+            <TextBlock x:Name="TxtLockTitle"
+                       Text="PC 사용이 일시정지되었습니다"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       Foreground="White"/>
+
+            <TextBlock x:Name="TxtLockSubtitle"
+                       Text="재개 버튼을 누르면 다시 사용할 수 있습니다."
+                       FontSize="15"
+                       HorizontalAlignment="Center"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Foreground="#CBD5E1"/>
+
+            <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <TextBlock x:Name="TxtPauseElapsed"
+                           Text="일시정지 경과 시간 00:00"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           HorizontalAlignment="Center"
+                           Foreground="#FCD34D"/>
+                <TextBlock x:Name="TxtEffectiveTime"
+                           Text="실질 남은 시간 -시간 -분"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Foreground="#93C5FD"/>
+                <TextBlock x:Name="TxtNominalTime"
+                           Text="남은 시간 -시간 -분 · 1배속 · 비게임"
+                           FontSize="13"
+                           HorizontalAlignment="Center"
+                           Foreground="#94A3B8"/>
+            </StackPanel>
+
+            <Button x:Name="BtnResume"
+                    Content="사용 재개하기"
+                    HorizontalAlignment="Center"
+                    Padding="28,12"
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    CornerRadius="8"
+                    Background="#2563EB"
+                    Foreground="White"
+                    Click="BtnResume_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

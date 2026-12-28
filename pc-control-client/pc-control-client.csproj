@@ -10,8 +10,11 @@
     <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
-    <EnableMsixTooling>true</EnableMsixTooling>
+    <WindowsPackageType>None</WindowsPackageType>
+    <EnableMsixTooling>false</EnableMsixTooling>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <WindowsAppSDKSelfContained Condition="'$(Configuration)' == 'Release'">true</WindowsAppSDKSelfContained>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,79 +24,65 @@
     <Content Include="Assets\Square44x44Logo.scale-200.png" />
     <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
-    <Content Include="icon.ico" />
+    <Content Include="icon.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
-  <!--
-    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
-    Tools extension to be activated for this project even if the Windows App SDK Nuget
-    package has not yet been restored.
-  -->
-  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <ProjectCapability Include="Msix" />
-  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.1" />
   </ItemGroup>
   <ItemGroup>
-	  <Content Include="Assets\Sounds\*.mp3">
-		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </Content>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Update="Assets\Sounds\10분.mp3">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\Sounds\15분.mp3">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\Sounds\1시간.mp3">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\Sounds\30분.mp3">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\Sounds\5분.mp3">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\Sounds\남았습니다.mp3">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Update="Assets\Sounds\남은시간.mp3">
+    <Content Include="Assets\Sounds\*.mp3">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
-
-  <!--
-    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
-    Explorer "Package and Publish" context menu entry to be enabled for this project even if
-    the Windows App SDK Nuget package has not yet been restored.
-  -->
-  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
-    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
-  </PropertyGroup>
 
   <!-- Publish Properties -->
   <PropertyGroup>
     <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
     <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
     <PublishTrimmed Condition="'$(Configuration)' == 'Debug'">False</PublishTrimmed>
-    <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">True</PublishTrimmed>
+    <PublishTrimmed Condition="'$(Configuration)' != 'Debug'">False</PublishTrimmed>
     <DefaultLanguage>ko-KR</DefaultLanguage>
-    <GenerateAppInstallerFile>False</GenerateAppInstallerFile>
-    <AppxPackageSigningEnabled>True</AppxPackageSigningEnabled>
-    <PackageCertificateThumbprint>0D36BB1492E55B87CBC282F6584AF3787554AC3E</PackageCertificateThumbprint>
-    <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
-    <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
-    <AppxSymbolPackageEnabled>False</AppxSymbolPackageEnabled>
-    <GenerateTestArtifacts>False</GenerateTestArtifacts>
-    <HoursBetweenUpdateChecks>0</HoursBetweenUpdateChecks>
-    <GenerateTemporaryStoreCertificate>True</GenerateTemporaryStoreCertificate>
     <ApplicationIcon>icon.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <Target Name="CopyWatchdogOutput" AfterTargets="Build">
+    <PropertyGroup>
+      <WatchdogProject>$(MSBuildProjectDirectory)\..\pc-control-watchdog\pc-control-watchdog.csproj</WatchdogProject>
+      <WatchdogOutputDir>$(MSBuildProjectDirectory)\..\pc-control-watchdog\bin\$(Platform)\$(Configuration)\net8.0-windows</WatchdogOutputDir>
+    </PropertyGroup>
+    <MSBuild Projects="$(WatchdogProject)"
+             Targets="Build"
+             Properties="Configuration=$(Configuration);Platform=$(Platform)"
+             Condition="Exists('$(WatchdogProject)')" />
+    <ItemGroup Condition="Exists('$(WatchdogOutputDir)\pc-control-watchdog.exe')">
+      <WatchdogFiles Include="$(WatchdogOutputDir)\pc-control-watchdog.exe;$(WatchdogOutputDir)\pc-control-watchdog.dll;$(WatchdogOutputDir)\pc-control-watchdog.deps.json;$(WatchdogOutputDir)\pc-control-watchdog.runtimeconfig.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WatchdogFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" Condition="Exists('$(WatchdogOutputDir)\pc-control-watchdog.exe')" />
+  </Target>
+
+  <Target Name="PublishWatchdogOutput" AfterTargets="Publish">
+    <PropertyGroup>
+      <WatchdogProject>$(MSBuildProjectDirectory)\..\pc-control-watchdog\pc-control-watchdog.csproj</WatchdogProject>
+      <WatchdogPublishDir>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)watchdog-publish\$(Platform)\$(Configuration)\</WatchdogPublishDir>
+      <WatchdogPublishProps>Configuration=$(Configuration);Platform=$(Platform);PublishDir=$(WatchdogPublishDir)</WatchdogPublishProps>
+      <WatchdogPublishProps Condition="'$(RuntimeIdentifier)' != ''">$(WatchdogPublishProps);RuntimeIdentifier=$(RuntimeIdentifier)</WatchdogPublishProps>
+      <WatchdogPublishProps Condition="'$(SelfContained)' != ''">$(WatchdogPublishProps);SelfContained=$(SelfContained)</WatchdogPublishProps>
+    </PropertyGroup>
+    <MSBuild Projects="$(WatchdogProject)"
+             Targets="Publish"
+             Properties="$(WatchdogPublishProps)"
+             Condition="Exists('$(WatchdogProject)')" />
+    <ItemGroup Condition="Exists('$(WatchdogPublishDir)pc-control-watchdog.exe')">
+      <WatchdogPublishFiles Include="$(WatchdogPublishDir)pc-control-watchdog.exe;$(WatchdogPublishDir)pc-control-watchdog.dll;$(WatchdogPublishDir)pc-control-watchdog.deps.json;$(WatchdogPublishDir)pc-control-watchdog.runtimeconfig.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WatchdogPublishFiles)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="Exists('$(WatchdogPublishDir)pc-control-watchdog.exe')" />
+  </Target>
 </Project>
